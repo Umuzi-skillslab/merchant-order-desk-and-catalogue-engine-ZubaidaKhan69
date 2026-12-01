@@ -26,8 +26,6 @@ public class OrderServiceTest {
         orderService.addProductsToOrder(order, mouse, 2);
         orderService.addProductsToOrder(order, keyboard, 3);
 
-        order.printSummary();
-
         double total = orderService.calculateTotals(order);
         assertEquals(13900, total, "Total should be calculated correctly");
 
