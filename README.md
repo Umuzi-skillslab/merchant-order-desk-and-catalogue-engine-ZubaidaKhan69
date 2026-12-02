@@ -14,6 +14,9 @@ The application provides a lightweight commerce platform that enables merchants 
 - Policy-driven payment routing
 - Transaction risk classification
 - Audit-friendly routing decisions
+ - Capstone 3: Unified Checkout Across Payment Rails
+ 
+The application provides a lightweight commerce system for small merchants to manage products, customers, and orders while supporting a unified checkout process through multiple payment methods.
 
 The solution is built using Java 21, Apache Maven, and JUnit 5 while applying object-oriented principles such as encapsulation, composition, abstraction, polymorphism, and the Open/Closed Principle.
 
