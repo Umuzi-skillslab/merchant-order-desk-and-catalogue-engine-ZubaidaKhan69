@@ -1,5 +1,6 @@
 package com.paynestsystem.rules;
 
+import com.paynestsystem.config.RoutingConfig;
 import com.paynestsystem.domain.Transaction;
 
 /**
@@ -7,13 +8,16 @@ import com.paynestsystem.domain.Transaction;
  */
 public class BankSupportRule extends AbstractRoutingRule {
 
-    public BankSupportRule(int priority) {
+    private final RoutingConfig config;
+
+    public BankSupportRule(int priority, RoutingConfig config) {
         super(priority);
+        this.config = config;
     }
 
     @Override
     public boolean matches(Transaction transaction) {
-        // TODO: Check transaction.getBank() against supported banks per provider
-        return false;
+        String bank = transaction.getBank();
+        return config.getProviderABanks().contains(bank) || config.getProviderBBanks().contains(bank);
     }
 }

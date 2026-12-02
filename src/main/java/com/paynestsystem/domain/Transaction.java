@@ -1,5 +1,6 @@
 package com.paynestsystem.domain;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
@@ -7,17 +8,17 @@ import java.time.Instant;
  */
 public class Transaction {
 
-    private final double amount;
+    private final BigDecimal amount;
     private final String bank;
     private final Instant timestamp;
 
-    public Transaction(double amount, String bank, Instant timestamp) {
+    public Transaction(BigDecimal amount, String bank, Instant timestamp) {
         this.amount = amount;
         this.bank = bank;
         this.timestamp = timestamp;
     }
 
-    public double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 

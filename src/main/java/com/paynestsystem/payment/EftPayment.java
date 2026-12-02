@@ -11,5 +11,4 @@ public class EftPayment implements PaymentMethod {
     public String getPaymentType() {
         return "EFT";
     }
-    
 }

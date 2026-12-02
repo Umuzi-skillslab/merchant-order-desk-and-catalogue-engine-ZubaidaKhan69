@@ -7,9 +7,15 @@ import com.paynestsystem.domain.Transaction;
  */
 public class ProviderB extends BasePaymentProvider {
 
+    public ProviderB(boolean available) {
+        super("ProviderB", available);
+    }
+
     @Override
     public boolean process(Transaction transaction) {
-        // TODO: Integrate with provider B (auth, idempotency, error mapping)
-        return false;
+        if (!isAvailable()) {
+            return false;
+        }
+        return true;
     }
 }

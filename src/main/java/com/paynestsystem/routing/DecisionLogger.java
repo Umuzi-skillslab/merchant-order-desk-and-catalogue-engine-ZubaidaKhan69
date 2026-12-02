@@ -1,12 +1,34 @@
 package com.paynestsystem.routing;
 
-/**
- * Minimal audit hook for routing decisions (Capstone 3 — replace with structured logging).
- */
 public class DecisionLogger {
 
     public void log(RouteDecision decision) {
-        System.out.println("[RouteDecision] reason=" + decision.getReason()
-                + " fallback=" + decision.isFallbackUsed());
+
+        String providerName =
+                decision.getSelectedProvider() == null
+                        ? "NONE"
+                        : decision
+                            .getSelectedProvider()
+                            .getProviderName();
+
+        System.out.println("[ROUTING DECISION]");
+
+        System.out.println(
+                "Provider: " + providerName
+        );
+
+        System.out.println(
+                "Reason: " + decision.getReason()
+        );
+
+        System.out.println(
+                "Applied Rules: "
+                        + decision.getAppliedRules()
+        );
+
+        System.out.println(
+                "Fallback Used: "
+                        + decision.isFallbackUsed()
+        );
     }
 }

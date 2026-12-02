@@ -7,9 +7,21 @@ import com.paynestsystem.domain.Transaction;
  */
 public abstract class BasePaymentProvider implements PaymentProvider {
 
+    private final String providerName;
+    private final boolean available;
+
+    protected BasePaymentProvider(String providerName, boolean available) {
+        this.providerName = providerName;
+        this.available = available;
+    }
+    @Override
+    public String getProviderName() {
+        return providerName;
+    }
+
     @Override
     public boolean isAvailable() {
-        return true;
+        return available;
     }
 
     @Override

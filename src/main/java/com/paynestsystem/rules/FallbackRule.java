@@ -13,7 +13,6 @@ public class FallbackRule extends AbstractRoutingRule {
 
     @Override
     public boolean matches(Transaction transaction) {
-        // TODO: Return true when fallback routing should apply
-        return false;
+        return true;
     }
 }

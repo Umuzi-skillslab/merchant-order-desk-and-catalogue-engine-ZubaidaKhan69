@@ -1,34 +1,48 @@
 package com.paynestsystem.config;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Placeholder for routing configuration (Capstone 3 — load from env/file later).
  */
 public class RoutingConfig {
 
-    private List<String> providerPriority;
-    private Map<String, Double> thresholds;
-
+    private BigDecimal lowAmountThreshold;
+    private Set<String> providerABanks;
+    private Set<String> providerBBanks;
+    
     public RoutingConfig() {
-        this.thresholds = new HashMap<>();
+        this.lowAmountThreshold = new BigDecimal("1000.00");
+        this.providerABanks = new HashSet<>();
+        this.providerBBanks = new HashSet<>();
     }
 
-    public List<String> getProviderPriority() {
-        return providerPriority;
+    public BigDecimal getLowAmountThreshold() {
+        return lowAmountThreshold;
     }
 
-    public void setProviderPriority(List<String> providerPriority) {
-        this.providerPriority = providerPriority;
+    public void setLowAmountThreshold(BigDecimal lowAmountThreshold) {
+        this.lowAmountThreshold = lowAmountThreshold;
     }
 
-    public Map<String, Double> getThresholds() {
-        return thresholds;
+    public Set<String> getProviderABanks() {
+        return providerABanks;
     }
 
-    public void setThresholds(Map<String, Double> thresholds) {
-        this.thresholds = thresholds != null ? new HashMap<>(thresholds) : new HashMap<>();
+    public void setProviderABanks(Set<String> providerABanks) {
+        this.providerABanks = new HashSet<>(providerABanks);
+    }
+
+    public Set<String> getProviderBBanks() {
+        return providerBBanks;
+    }
+
+    public void setProviderBBanks(Set<String> providerBBanks) {
+        this.providerBBanks = new HashSet<>(providerBBanks);
     }
 }
+
+
+
