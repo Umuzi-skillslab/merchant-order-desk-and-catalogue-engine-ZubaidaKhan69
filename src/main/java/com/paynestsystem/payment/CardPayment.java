@@ -11,5 +11,4 @@ public class CardPayment implements PaymentMethod {
     public String getPaymentType() {
         return "CARD";
     }
-    
 }

@@ -19,4 +19,6 @@ public interface PaymentProvider {
      * @return true if this provider is currently available for routing
      */
     boolean isAvailable();
+
+    String getProviderName();
 }

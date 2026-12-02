@@ -1,21 +1,25 @@
-# PayNest Commerce & Unified Checkout System
-
-## PayNest Commerce Kernel Demo
+# PayNest Commerce, Unified Checkout & Smart Routing Platform
 
 ## Overview
 
 This project was developed for the PayNest Capstone Project and combines the requirements of:
 
 - Capstone 1: Merchant Order Desk and Catalogue Engine
-- Capstone 2: Unified Checkout Across Payment Rails
+- Capstone 3: Unified Checkout Across Payment Rails
+- Capstone 4: Smart Rail Selection and Transaction Risk
 
-The application provides a lightweight commerce system for small merchants to manage products, customers, and orders while supporting a unified checkout process through multiple payment methods.
+The application provides a lightweight commerce platform that enables merchants to manage products, customers, and orders while supporting:
 
-The solution is built using Java 21, Apache Maven, and JUnit 5, applying object-oriented programming principles such as encapsulation, composition, abstraction, and polymorphism.
+- Unified checkout across multiple payment rails
+- Policy-driven payment routing
+- Transaction risk classification
+- Audit-friendly routing decisions
+
+The solution is built using Java 21, Apache Maven, and JUnit 5 while applying object-oriented principles such as encapsulation, composition, abstraction, polymorphism, and the Open/Closed Principle.
 
 ---
 
-## How to Run the Demo
+## How to Run the Application
 
 Compile the project:
 
@@ -23,7 +27,7 @@ Compile the project:
 mvn compile
 ```
 
-Run the automated tests:
+Run all automated tests:
 
 ```bash
 mvn test
@@ -37,34 +41,9 @@ mvn exec:java
 
 ---
 
-## Expected Output
+## Expected Test Output
 
-Reviewers will see a clean, human-readable order summary followed by payment processing and checkout confirmation.
-
-```text
-================================
-ORDER #1001
-Customer: Zubaida Khan
-Email: zubaida.khan@umuzi.org
-================================
-Laptop | Qty: 1 | Subtotal: R12000.00
-Mouse | Qty: 2 | Subtotal: R400.00
-Keyboard | Qty: 3 | Subtotal: R1500.00
---------------------------------
-Grand Total: R13900.00
-================================
-
-Processing card payment for R13900.00
-Payment successful via CARD
-Amount: R13900.00
-Order #1001 has been successfully processed.
-```
-
----
-
-## Running Automated Tests
-
-Run the complete JUnit 5 test suite:
+Run:
 
 ```bash
 mvn test
@@ -76,22 +55,38 @@ Expected result:
 BUILD SUCCESS
 ```
 
+Example:
+
+```text
+Tests run: 16
+Failures: 0
+Errors: 0
+Skipped: 0
+
+BUILD SUCCESS
+```
+
 ---
 
-## Features
+## Commerce Features
 
 ### Product Catalogue
 
-Products can be created with:
+Products support:
 
 - Product ID
 - Product Name
-- Product Price (Rand)
+- Product Price
 
 Example:
 
 ```java
-Product laptop = new Product(1, "Laptop", 12000);
+Product laptop =
+        new Product(
+                1,
+                "Laptop",
+                12000
+        );
 ```
 
 ### Customer Management
@@ -117,30 +112,24 @@ Customer customer =
 
 Orders support:
 
-- Multiple products
+- Multiple order items
 - Product quantities
-- Line-item subtotals
+- Item subtotals
 - Grand total calculations
 
 Example:
 
 ```java
-Order order = new Order(1001, customer);
+Order order =
+        new Order(
+                1001,
+                customer
+        );
 
 order.addItem(laptop, 1);
 order.addItem(mouse, 2);
 order.addItem(keyboard, 3);
 ```
-
-### Order Summary
-
-The application generates a detailed order summary showing:
-
-- Customer information
-- Products ordered
-- Quantities purchased
-- Line-item subtotals
-- Grand total
 
 ---
 
@@ -148,139 +137,330 @@ The application generates a detailed order summary showing:
 
 ### PaymentMethod Interface
 
-The checkout system is built around a common payment contract:
+The checkout system relies on a common payment contract:
 
 ```java
 public interface PaymentMethod {
+
     boolean processPayment(double amount);
+
     String getPaymentType();
 }
 ```
 
-This allows checkout functionality to work with any supported payment method.
+Supported payment methods:
 
-### Supported Payment Methods
+- CardPayment
+- EftPayment
+- WalletPayment
 
-The application currently supports:
+### Checkout Workflow
 
-- Card Payment
-- EFT Payment
-- Wallet Payment
-
-These payment methods implement the `PaymentMethod` interface and can be used interchangeably during checkout.
-
-### Checkout Process
-
-The checkout flow:
-
-1. Calculates the order total.
-2. Passes the total to a selected payment method.
-3. Processes the payment through `PaymentProcessor`.
-4. Prints a payment confirmation message.
+1. Calculate order total
+2. Select payment method
+3. Process payment
+4. Return checkout result
+5. Display confirmation
 
 Example:
 
 ```java
-PaymentMethod paymentMethod = new CardPayment();
+PaymentMethod paymentMethod =
+        new CardPayment();
+
 order.checkout(paymentMethod);
 ```
 
 ---
 
-## Design Decision
+## Smart Rail Selection & Transaction Risk
 
-The checkout process uses the `PaymentMethod` interface instead of hard-coded conditional statements.
+### Transaction Domain
 
-Rather than using large `if`, `else`, or `switch` statements for each payment rail, the application relies on polymorphism. Each payment type implements the same contract and manages its own payment behaviour.
+Every routable payment attempt is represented by a Transaction.
 
-This approach:
-
-- Reduces code duplication
-- Improves maintainability
-- Encourages loose coupling
-- Makes the system easy to extend
-
-For example, a future payment option such as:
+Example:
 
 ```java
-BuyNowPayLaterPayment
+Transaction transaction =
+        new Transaction(
+                new BigDecimal("500.00"),
+                "FNB",
+                Instant.now()
+        );
 ```
 
-can be added by creating a new class that implements `PaymentMethod` without modifying existing checkout or order calculation logic.
+Transaction fields:
 
-This follows the Open/Closed Principle by allowing the system to be extended without changing existing functionality.
+- Amount (BigDecimal)
+- Bank identifier
+- Timestamp
 
 ---
 
-## Project Structure
+## Routing Architecture
+
+The routing engine automatically selects a provider based on:
+
+- Bank support
+- Transaction amount
+- Provider availability
+- Fallback routing rules
+
+Routing decisions produce a RouteDecision containing:
+
+- Selected provider
+- Human-readable reason
+- Applied rules
+- Fallback flag
+
+### Routing Rule Priority
+
+Lower priority values execute first.
+
+| Priority | Rule |
+|----------|------|
+| 1 | BankSupportRule |
+| 2 | AmountRoutingRule |
+| 3 | FallbackRule |
+
+---
+
+## Provider Routing Policy
+
+### Provider A
+
+Preferred for low-value transactions.
+
+### Provider B
+
+Preferred for higher-value transactions.
+
+### Routing Threshold
+
+| Amount | Provider |
+|----------|-----------|
+| Less than R1000 | ProviderA |
+| R1000 or more | ProviderB |
+
+---
+
+## Unsupported Bank Policy
+
+When a bank is not supported:
 
 ```text
-├── pom.xml
-│
-└── src
-    ├── main
-    │   └── java
-    │       └── com
-    │           └── paynestsystem
-    │               ├── app
-    │               │   └── PayNestApplication.java
-    │               │
-    │               ├── domain
-    │               │   ├── Customer.java
-    │               │   ├── Product.java
-    │               │   ├── Order.java
-    │               │   └── OrderItem.java
-    │               │
-    │               ├── payment
-    │               │   ├── PaymentMethod.java
-    │               │   ├── CardPayment.java
-    │               │   ├── EftPayment.java
-    │               │   ├── WalletPayment.java
-    │               │   └── PaymentProcessor.java
-    │               │
-    │               └── service
-    │                   └── OrderService.java
-    │
-    └── test
-        └── java
-            └── com
-                └── paynestsystem
-                    ├── domain
-                    │   ├── OrderTest.java
-                    │   └── OrderItemValidationTest.java
-                    │
-                    ├── payment
-                    │   └── PaymentMethodTest.java
-                    │
-                    └── service
-                        └── OrderServiceTest.java
+Selected Provider: NONE
+Fallback Used: false
+Reason: Unsupported bank
+```
+
+Fallback routing does not apply.
+
+---
+
+## Fallback Policy
+
+Fallback routing only occurs when:
+
+- The bank is supported
+- The preferred provider is unavailable
+
+Example:
+
+```text
+Amount: R500
+Bank: FNB
+
+Preferred Provider:
+ProviderA
+
+ProviderA Available:
+false
+
+Result:
+ProviderB
+
+Fallback Used:
+true
+```
+
+---
+
+## Risk Evaluation
+
+Transactions receive a risk classification based on amount.
+
+| Amount | Risk Level |
+|----------|----------|
+| Less than R1000 | LOW |
+| R1000 - R5000 | MEDIUM |
+| Greater than R5000 | HIGH |
+
+Example:
+
+```java
+RiskLevel risk =
+        evaluator.evaluate(transaction);
+```
+
+---
+
+## Audit Logging
+
+Routing decisions can be reviewed through the DecisionLogger.
+
+Example output:
+
+```text
+[ROUTING DECISION]
+
+Provider: ProviderA
+
+Reason:
+Low amount transaction routed to ProviderA
+
+Applied Rules:
+[BankSupportRule, AmountRoutingRule]
+
+Fallback Used:
+false
+```
+
+---
+
+## Example Decision Traces
+
+### Scenario 1: Low Amount
+
+```text
+Bank:
+FNB
+
+Amount:
+R500
+
+Applied Rules:
+BankSupportRule
+AmountRoutingRule
+
+Selected Provider:
+ProviderA
+
+Fallback Used:
+false
+
+Reason:
+Low amount transaction routed to ProviderA
+```
+
+### Scenario 2: Unsupported Bank
+
+```text
+Bank:
+UNKNOWN_BANK
+
+Amount:
+R500
+
+Selected Provider:
+NONE
+
+Fallback Used:
+false
+
+Reason:
+Unsupported bank: UNKNOWN_BANK
+```
+
+### Scenario 3: Fallback Routing
+
+```text
+Bank:
+FNB
+
+Amount:
+R500
+
+Preferred Provider:
+ProviderA
+
+ProviderA Available:
+false
+
+Selected Provider:
+ProviderB
+
+Fallback Used:
+true
+
+Reason:
+ProviderA unavailable. Routed to ProviderB as fallback.
 ```
 
 ---
 
 ## Testing
 
-The project includes JUnit 5 tests covering:
+The project contains automated JUnit 5 tests covering:
 
 ### Domain Tests
 
 - Order total calculation
 - Empty order scenarios
 - Order validation
-- Collection encapsulation
 - Order item validation
+- Collection encapsulation
 
 ### Payment Tests
 
-- Card payment processing
-- Wallet payment processing
+- Polymorphic payment methods
 - Payment type verification
+- Checkout amount forwarding
+- Failed payment handling
 
-### Service Tests
+### Routing Tests
 
-- Order creation workflow
-- Product addition workflow
-- Total calculation workflow
+- Low amount routing
+- Unsupported bank handling
+- Fallback routing
+
+### Risk Tests
+
+- LOW risk evaluation
+- MEDIUM risk evaluation
+- HIGH risk evaluation
+
+---
+
+## Project Structure
+
+```text
+src
+├── main
+│   └── java
+│       └── com
+│           └── paynestsystem
+│               ├── app
+│               ├── config
+│               ├── domain
+│               ├── payment
+│               ├── providers
+│               ├── risk
+│               ├── routing
+│               ├── rules
+│               └── service
+│
+└── test
+    └── java
+        └── com
+            └── paynestsystem
+                ├── domain
+                ├── payment
+                ├── risk
+                ├── routing
+                └── service
+```
 
 ---
 
@@ -288,23 +468,23 @@ The project includes JUnit 5 tests covering:
 
 ### Encapsulation
 
-All domain fields are private and accessed through getter methods.
+Domain objects protect internal state and validate input.
 
 ### Composition
 
-An `Order` owns and manages multiple `OrderItem` objects.
+Orders own and manage OrderItems.
 
 ### Abstraction
 
-Checkout functionality depends on the `PaymentMethod` interface rather than concrete payment implementations.
+Checkout depends on PaymentMethod and routing depends on RoutingRule.
 
 ### Polymorphism
 
-Different payment methods can be used through the same checkout flow without changing business logic.
+Multiple payment methods and providers can be used through common interfaces.
 
 ### Open/Closed Principle
 
-New payment methods can be added without modifying existing checkout functionality.
+New payment methods, providers, and routing rules can be added with minimal modification to existing code.
 
 ---
 
@@ -318,7 +498,5 @@ New payment methods can be added without modifying existing checkout functionali
 
 ## Author
 
-**Zubaida Khan**  
-IMI Trainee Java Developer
-
----
+**Zubaida Khan** 
+IMI Trainee Java

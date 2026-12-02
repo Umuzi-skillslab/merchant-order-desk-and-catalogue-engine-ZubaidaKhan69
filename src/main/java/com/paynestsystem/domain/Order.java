@@ -16,7 +16,7 @@ public class Order {
         if (customer == null) {
             throw new IllegalArgumentException("Customer cannot be null");
         }
-        
+
         this.id = id;
         this.customer = customer;
         this.items = new ArrayList<>();
@@ -71,12 +71,12 @@ public class Order {
         double total = calculateTotal();
 
         PaymentProcessor processor = new PaymentProcessor();
-        
+
         boolean success = processor.processPayment(paymentMethod, total);
-        
+
         if (success) {
             System.out.println("Order #" + id + " has been successfully processed.");
-        } 
+        }
         return success;
     }
 }

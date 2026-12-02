@@ -11,5 +11,4 @@ public class WalletPayment implements PaymentMethod {
     public String getPaymentType() {
         return "WALLET";
     }
-    
 }

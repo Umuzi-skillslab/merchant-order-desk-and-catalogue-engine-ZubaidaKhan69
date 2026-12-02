@@ -1,5 +1,6 @@
 package com.paynestsystem.rules;
 
+import com.paynestsystem.config.RoutingConfig;
 import com.paynestsystem.domain.Transaction;
 
 /**
@@ -7,13 +8,15 @@ import com.paynestsystem.domain.Transaction;
  */
 public class AmountRoutingRule extends AbstractRoutingRule {
 
-    public AmountRoutingRule(int priority) {
+    private final RoutingConfig config;
+
+    public AmountRoutingRule(int priority, RoutingConfig config) {
         super(priority);
+        this.config = config;
     }
 
     @Override
     public boolean matches(Transaction transaction) {
-        // TODO: Compare transaction.getAmount() against configured thresholds
-        return false;
+        return transaction.getAmount().compareTo(config.getLowAmountThreshold()) < 0;
     }
 }
