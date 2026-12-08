@@ -5,24 +5,27 @@ import com.paynestsystem.providers.PaymentProvider;
 import com.paynestsystem.rules.AmountRoutingRule;
 import com.paynestsystem.rules.BankSupportRule;
 import com.paynestsystem.rules.RoutingRule;
+import com.paynestsystem.config.RoutingConfig;
+import com.paynestsystem.rules.FallbackRule;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class DefaultRoutingEngine implements RoutingEngine {
 
-    private static final String PROVIDER_A = "ProviderA";
-    private static final String PROVIDER_B = "ProviderB";
+    private final RoutingConfig config;
 
     private final List<RoutingRule> rules;
     private final List<PaymentProvider> providers;
 
     public DefaultRoutingEngine(
             List<RoutingRule> rules,
-            List<PaymentProvider> providers) {
+            List<PaymentProvider> providers,
+            RoutingConfig config) {
 
         this.rules = new ArrayList<>(rules);
         this.providers = new ArrayList<>(providers);
+        this.config = config;
     }
 
     @Override
@@ -48,10 +51,12 @@ public class DefaultRoutingEngine implements RoutingEngine {
 
             if (rule.matches(transaction)) {
 
-                appliedRules.add(
-                        rule.getClass()
-                                .getSimpleName()
-                );
+                if(!(rule instanceof FallbackRule)) {
+                    appliedRules.add(
+                            rule.getClass()
+                                    .getSimpleName()
+                    );
+                }
 
                 if (rule instanceof BankSupportRule) {
                     bankSupported = true;
@@ -92,12 +97,13 @@ public class DefaultRoutingEngine implements RoutingEngine {
 
             if (lowAmountMatch
                     && provider.getProviderName()
-                               .equals(PROVIDER_A)
+                               .equals(config.getLowAmountProvider())
+                    && config.providerASupportsBank(transaction.getBank())
                     && provider.isAvailable()) {
 
                 return new RouteDecision(
                         provider,
-                        "Low amount transaction routed to ProviderA",
+                        "Low amount transaction routed to " + provider.getProviderName(),
                         appliedRules,
                         false
                 );
@@ -105,12 +111,13 @@ public class DefaultRoutingEngine implements RoutingEngine {
 
             if (!lowAmountMatch
                     && provider.getProviderName()
-                               .equals(PROVIDER_B)
+                               .equals(config.getHighAmountProvider())
+                    && config.providerBSupportsBank(transaction.getBank())
                     && provider.isAvailable()) {
 
                 return new RouteDecision(
                         provider,
-                        "High amount transaction routed to ProviderB",
+                        "High amount transaction routed to " + provider.getProviderName(),
                         appliedRules,
                         false
                 );
@@ -124,12 +131,16 @@ public class DefaultRoutingEngine implements RoutingEngine {
 
             if (lowAmountMatch
                     && provider.getProviderName()
-                               .equals(PROVIDER_B)
+                               .equals(config.getHighAmountProvider())
+                    && config.providerBSupportsBank(transaction.getBank())
                     && provider.isAvailable()) {
 
+                appliedRules.add(
+                        "FallbackRule"
+                );
                 return new RouteDecision(
                         provider,
-                        "ProviderA unavailable. Routed to ProviderB as fallback.",
+                        "Primary provider unavailable. Routed to " + provider.getProviderName() + " as fallback.",
                         appliedRules,
                         true
                 );
@@ -137,16 +148,20 @@ public class DefaultRoutingEngine implements RoutingEngine {
 
             if (!lowAmountMatch
                     && provider.getProviderName()
-                               .equals(PROVIDER_A)
+                               .equals(config.getLowAmountProvider())
+                    && config.providerASupportsBank(transaction.getBank())
                     && provider.isAvailable()) {
 
+                appliedRules.add(
+                        "FallbackRule"
+                );
                 return new RouteDecision(
                         provider,
-                        "ProviderB unavailable. Routed to ProviderA as fallback.",
+                        "Primary provider unavailable. Routed to " + provider.getProviderName() + " as fallback.",
                         appliedRules,
                         true
                 );
-            }
+          }
         }
 
         /*
