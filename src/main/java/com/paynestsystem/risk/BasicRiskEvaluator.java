@@ -1,5 +1,6 @@
 package com.paynestsystem.risk;
 
+import com.paynestsystem.config.RoutingConfig;
 import com.paynestsystem.domain.Transaction;
 
 import java.math.BigDecimal;
@@ -9,17 +10,20 @@ import java.math.BigDecimal;
  */
 public class BasicRiskEvaluator implements RiskEvaluator {
 
-    private static final BigDecimal MEDIUM_THRESHOLD = new BigDecimal("1000.00");
+    private final RoutingConfig config;
 
-    private static final BigDecimal HIGH_THRESHOLD = new BigDecimal("5000.00");
+    public BasicRiskEvaluator(RoutingConfig config) {
+        this.config = config;
+    }
 
     @Override
     public RiskLevel evaluate(Transaction transaction) {
         BigDecimal amount = transaction.getAmount();
-        
-        if (amount.compareTo(HIGH_THRESHOLD) > 0) {
+
+        if (amount.compareTo(config.getHighRiskThreshold()) > 0) {
             return RiskLevel.HIGH;
-        } else if (amount.compareTo(MEDIUM_THRESHOLD) >= 0) {
+
+        } else if (amount.compareTo(config.getMediumRiskThreshold()) >= 0) {
             return RiskLevel.MEDIUM;
         }
         return RiskLevel.LOW;

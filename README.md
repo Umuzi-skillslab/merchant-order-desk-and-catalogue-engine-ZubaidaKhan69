@@ -61,7 +61,7 @@ BUILD SUCCESS
 Example:
 
 ```text
-Tests run: 16
+Tests run: 23
 Failures: 0
 Errors: 0
 Skipped: 0
@@ -275,13 +275,19 @@ Example:
 Amount: R500
 Bank: FNB
 
+ProviderA Supports FNB:
+true
+
+ProviderB Supports FNB:
+true
+
 Preferred Provider:
 ProviderA
 
 ProviderA Available:
 false
 
-Result:
+Selected Provider:
 ProviderB
 
 Fallback Used:
@@ -292,13 +298,15 @@ true
 
 ## Risk Evaluation
 
-Transactions receive a risk classification based on amount.
+Transactions receive a risk classification based on configurable thresholds defined in RoutingConfig.
 
 | Amount | Risk Level |
 |----------|----------|
 | Less than R1000 | LOW |
 | R1000 - R5000 | MEDIUM |
 | Greater than R5000 | HIGH |
+
+Thresholds are configurable through RoutingConfig.
 
 Example:
 
@@ -385,6 +393,12 @@ FNB
 Amount:
 R500
 
+ProviderA Supports Bank:
+true
+
+ProviderB Supports Bank:
+true
+
 Preferred Provider:
 ProviderA
 
@@ -397,8 +411,13 @@ ProviderB
 Fallback Used:
 true
 
+Applied Rules:
+BankSupportRule
+AmountRoutingRule
+FallbackRule
+
 Reason:
-ProviderA unavailable. Routed to ProviderB as fallback.
+Primary provider unavailable. Routed to ProviderB as fallback.
 ```
 
 ---
@@ -426,13 +445,19 @@ The project contains automated JUnit 5 tests covering:
 
 - Low amount routing
 - Unsupported bank handling
-- Fallback routing
+- No eligible fallback scenarios
+- Successful fallback routing
+- Applied-rules audit verification
+- RouteDecision audit trail verification
 
 ### Risk Tests
 
 - LOW risk evaluation
 - MEDIUM risk evaluation
 - HIGH risk evaluation
+- Medium-risk threshold boundary (R1000.00)
+- High-risk threshold boundary (R5000.00)
+- High-risk threshold crossing (R5000.01)
 
 ---
 
