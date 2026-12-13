@@ -15,4 +15,14 @@ public class FallbackRule extends AbstractRoutingRule {
     public boolean matches(Transaction transaction) {
         return true;
     }
+
+    @Override
+    public String targetProvider() {
+        return null; // This rule does not specify a target provider, it just serves as a fallback
+    }
+
+    @Override
+    public String ruleId() {
+        return "FALLBACK";
+    }
 }

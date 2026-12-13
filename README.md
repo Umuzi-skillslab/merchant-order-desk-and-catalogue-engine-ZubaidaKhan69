@@ -61,7 +61,7 @@ BUILD SUCCESS
 Example:
 
 ```text
-Tests run: 23
+Tests run: 24
 Failures: 0
 Errors: 0
 Skipped: 0
