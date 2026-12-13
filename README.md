@@ -83,7 +83,7 @@ Otherwise, run the configured application main class using your IDE.
 The last verified successful Maven build reported:
 
 ~~~text
-Tests run: 26
+Tests run: 36
 Failures: 0
 Errors: 0
 Skipped: 0
