@@ -1,7 +1,15 @@
 package com.paynestsystem.rules;
 
 /**
- * Optional base for routing rules — shared priority wiring only (Capstone 3 skeleton).
+ * Base class for routing rules.
+ *
+ * Provides shared priority handling.
+ * Lower priority numbers are evaluated first.
+ *
+ * Concrete subclasses implement:
+ * - matches()
+ * - targetProvider()
+ * - ruleId()
  */
 public abstract class AbstractRoutingRule implements RoutingRule {
 
