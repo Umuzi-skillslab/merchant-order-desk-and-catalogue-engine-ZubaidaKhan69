@@ -20,4 +20,14 @@ public class BankSupportRule extends AbstractRoutingRule {
         String bank = transaction.getBank();
         return config.getProviderABanks().contains(bank) || config.getProviderBBanks().contains(bank);
     }
+
+    @Override
+    public String targetProvider() {
+        return null; // This rule does not specify a target provider, it just checks support
+    }
+
+    @Override
+    public String ruleId() {
+        return "BANK_SUPPORT";
+    }
 }

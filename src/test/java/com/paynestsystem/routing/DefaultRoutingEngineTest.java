@@ -5,9 +5,10 @@ import com.paynestsystem.domain.Transaction;
 import com.paynestsystem.providers.PaymentProvider;
 import com.paynestsystem.providers.ProviderA;
 import com.paynestsystem.providers.ProviderB;
-import com.paynestsystem.rules.AmountRoutingRule;
+import com.paynestsystem.rules.LowAmountRoutingRule;
 import com.paynestsystem.rules.BankSupportRule;
 import com.paynestsystem.rules.FallbackRule;
+import com.paynestsystem.rules.HighAmountRoutingRule;
 import com.paynestsystem.rules.RoutingRule;
 import org.junit.jupiter.api.Test;
 
@@ -41,8 +42,9 @@ class DefaultRoutingEngineTest {
         List<RoutingRule> rules =
                 List.of(
                         new BankSupportRule(1, config),
-                        new AmountRoutingRule(2, config),
-                        new FallbackRule(3)
+                        new LowAmountRoutingRule(2, config),
+                        new HighAmountRoutingRule(3, config),
+                        new FallbackRule(4)
                 );
 
         List<PaymentProvider> providers =
@@ -83,7 +85,7 @@ class DefaultRoutingEngineTest {
                 decision.isFallbackUsed()
         );
 
-        assertEquals(List.of("BankSupportRule", "AmountRoutingRule"), decision.getAppliedRules());
+        assertEquals(List.of("BANK_SUPPORT", "LOW_AMOUNT"), decision.getAppliedRules());
     }
 
     @Test
@@ -107,8 +109,9 @@ class DefaultRoutingEngineTest {
         List<RoutingRule> rules =
                 List.of(
                         new BankSupportRule(1, config),
-                        new AmountRoutingRule(2, config),
-                        new FallbackRule(3)
+                        new LowAmountRoutingRule(2, config),
+                        new HighAmountRoutingRule(3, config),
+                        new FallbackRule(4)
                 );
 
         List<PaymentProvider> providers =
@@ -171,8 +174,9 @@ class DefaultRoutingEngineTest {
         List<RoutingRule> rules =
                 List.of(
                         new BankSupportRule(1, config),
-                        new AmountRoutingRule(2, config),
-                        new FallbackRule(3)
+                        new LowAmountRoutingRule(2, config),
+                        new HighAmountRoutingRule(3, config),
+                        new FallbackRule(4)
                 );
 
         List<PaymentProvider> providers =
@@ -221,8 +225,9 @@ class DefaultRoutingEngineTest {
 
         List<RoutingRule> rules = List.of(
                 new BankSupportRule(1, config),
-                new AmountRoutingRule(2, config),
-                new FallbackRule(3)
+                new LowAmountRoutingRule(2, config),
+                new HighAmountRoutingRule(3, config),
+                new FallbackRule(4)
         );
 
         List<PaymentProvider> providers = List.of(
@@ -246,9 +251,9 @@ class DefaultRoutingEngineTest {
 
         assertTrue(decision.isFallbackUsed());
 
-        assertTrue(decision.getAppliedRules().contains("FallbackRule"));
+        assertTrue(decision.getAppliedRules().contains("FALLBACK"));
 
-        assertEquals(List.of("BankSupportRule", "AmountRoutingRule", "FallbackRule"), decision.getAppliedRules());
+        assertEquals(List.of("BANK_SUPPORT", "LOW_AMOUNT", "FALLBACK"), decision.getAppliedRules());
     }
 
     @Test
@@ -260,8 +265,9 @@ class DefaultRoutingEngineTest {
 
         List<RoutingRule> rules = List.of(
                 new BankSupportRule(1, config),
-                new AmountRoutingRule(2, config),
-                new FallbackRule(3)
+                new LowAmountRoutingRule(2, config),
+                new HighAmountRoutingRule(3, config),
+                new FallbackRule(4)
         );
 
         List<PaymentProvider> providers = List.of(
@@ -279,9 +285,9 @@ class DefaultRoutingEngineTest {
 
         RouteDecision decision = engine.route(transaction);
 
-        assertEquals(List.of("BankSupportRule", "AmountRoutingRule"), decision.getAppliedRules());
+        assertEquals(List.of("BANK_SUPPORT", "LOW_AMOUNT"), decision.getAppliedRules());
 
-        assertFalse(decision.getAppliedRules().contains("FallbackRule"));
+        assertFalse(decision.getAppliedRules().contains("FALLBACK"));
     }
 
     @Test
@@ -292,8 +298,52 @@ class DefaultRoutingEngineTest {
 
         List<RoutingRule> rules = List.of(
                 new BankSupportRule(1, config),
-                new AmountRoutingRule(2, config),
-                new FallbackRule(3)
+                new LowAmountRoutingRule(2, config),
+                new HighAmountRoutingRule(3, config),
+                new FallbackRule(4)
+        );
+
+        List<PaymentProvider> providers = List.of(
+                new ProviderA(true), // Available
+                new ProviderB(true)   // Available
+        );
+
+        DefaultRoutingEngine engine = new DefaultRoutingEngine(rules, providers, config);
+
+        Transaction transaction = new Transaction(
+                new BigDecimal("1000.00"),
+                "FNB",
+                Instant.now()
+        );
+
+        RouteDecision decision = engine.route(transaction);
+
+        assertNotNull(
+                decision.getSelectedProvider()
+        );
+
+        assertEquals("ProviderA", decision.getSelectedProvider().getProviderName());
+
+        assertTrue(decision.isFallbackUsed());
+
+        assertTrue(
+                decision.getAppliedRules().contains("FALLBACK")
+        );
+
+        assertEquals(List.of("BANK_SUPPORT", "HIGH_AMOUNT", "FALLBACK"), decision.getAppliedRules());
+    }
+
+    @Test
+    void shouldRouteHighAmountTransactionToProviderB() {
+        RoutingConfig config = new RoutingConfig();
+        config.setProviderABanks(Set.of("FNB"));
+        config.setProviderBBanks(Set.of("FNB"));
+
+        List<RoutingRule> rules = List.of(
+                new BankSupportRule(1, config),
+                new LowAmountRoutingRule(2, config),
+                new HighAmountRoutingRule(3, config),
+                new FallbackRule(4)
         );
 
         List<PaymentProvider> providers = List.of(
@@ -315,12 +365,45 @@ class DefaultRoutingEngineTest {
                 decision.getSelectedProvider()
         );
 
-        assertEquals("ProviderA", decision.getSelectedProvider().getProviderName());
+        assertEquals("ProviderB", decision.getSelectedProvider().getProviderName());
 
-        assertTrue(decision.isFallbackUsed());
-
-        assertTrue(
-                decision.getAppliedRules().contains("FallbackRule")
+        assertFalse(
+                decision.isFallbackUsed()
         );
-    }
+
+        assertEquals(List.of("BANK_SUPPORT", "HIGH_AMOUNT"), decision.getAppliedRules());
+     }
+
+     @Test
+     void shouldUseHigherPriorityRuleWhenMultipleRulesMatch() {
+        RoutingConfig config = new RoutingConfig();
+
+        config.setProviderABanks(Set.of("FNB"));
+        config.setProviderBBanks(Set.of("FNB"));
+
+        List<RoutingRule> rules = List.of(
+                new BankSupportRule(1, config),
+                new TestRoutingRule(2, "ProviderA", "RULE_A"),
+                new TestRoutingRule(3, "ProviderB", "RULE_B")
+        );
+        
+        List<PaymentProvider> providers = List.of(
+                new ProviderA(true), // Available
+                new ProviderB(true)   // Available
+        );
+
+        DefaultRoutingEngine engine = new DefaultRoutingEngine(rules, providers, config);
+
+        Transaction transaction = new Transaction(
+                new BigDecimal("500.00"),
+                "FNB",
+                Instant.now()
+        );
+
+        RouteDecision decision = engine.route(transaction);
+
+        assertNotNull(decision.getSelectedProvider());
+
+        assertEquals("ProviderA", decision.getSelectedProvider().getProviderName());
+     }
 }

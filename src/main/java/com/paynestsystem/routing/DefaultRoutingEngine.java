@@ -1,12 +1,11 @@
 package com.paynestsystem.routing;
 
+import com.paynestsystem.config.RoutingConfig;
 import com.paynestsystem.domain.Transaction;
 import com.paynestsystem.providers.PaymentProvider;
-import com.paynestsystem.rules.AmountRoutingRule;
 import com.paynestsystem.rules.BankSupportRule;
-import com.paynestsystem.rules.RoutingRule;
-import com.paynestsystem.config.RoutingConfig;
 import com.paynestsystem.rules.FallbackRule;
+import com.paynestsystem.rules.RoutingRule;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +13,6 @@ import java.util.List;
 public class DefaultRoutingEngine implements RoutingEngine {
 
     private final RoutingConfig config;
-
     private final List<RoutingRule> rules;
     private final List<PaymentProvider> providers;
 
@@ -34,9 +32,6 @@ public class DefaultRoutingEngine implements RoutingEngine {
         List<String> appliedRules =
                 new ArrayList<>();
 
-        /*
-         * Lower priority number = higher priority.
-         */
         rules.sort(
                 (r1, r2) ->
                         Integer.compare(
@@ -51,10 +46,9 @@ public class DefaultRoutingEngine implements RoutingEngine {
 
             if (rule.matches(transaction)) {
 
-                if(!(rule instanceof FallbackRule)) {
+                if (!(rule instanceof FallbackRule)) {
                     appliedRules.add(
-                            rule.getClass()
-                                    .getSimpleName()
+                            rule.ruleId()
                     );
                 }
 
@@ -64,9 +58,6 @@ public class DefaultRoutingEngine implements RoutingEngine {
             }
         }
 
-        /*
-         * Unsupported bank.
-         */
         if (!bankSupported) {
 
             return new RouteDecision(
@@ -78,100 +69,93 @@ public class DefaultRoutingEngine implements RoutingEngine {
             );
         }
 
-        boolean lowAmountMatch = false;
-
         for (RoutingRule rule : rules) {
 
-            if (rule instanceof AmountRoutingRule
-                    && rule.matches(transaction)) {
-
-                lowAmountMatch = true;
-                break;
+            if (!rule.matches(transaction)) {
+                continue;
             }
-        }
 
-        /*
-         * Primary routing.
-         */
-        for (PaymentProvider provider : providers) {
+            if (rule.targetProvider() == null) {
+                continue;
+            }
 
-            if (lowAmountMatch
-                    && provider.getProviderName()
-                               .equals(config.getLowAmountProvider())
-                    && config.providerASupportsBank(transaction.getBank())
-                    && provider.isAvailable()) {
+            // PRIMARY ROUTING
+            for (PaymentProvider provider : providers) {
 
-                return new RouteDecision(
+                if (provider.getProviderName()
+                        .equals(rule.targetProvider())
+                        && providerSupportsBank(
+                                provider,
+                                transaction.getBank()
+                        )
+                        && provider.isAvailable()) {
+
+                    return new RouteDecision(
+                            provider,
+                            "Rule "
+                                    + rule.ruleId()
+                                    + " routed transaction to "
+                                    + provider.getProviderName(),
+                            appliedRules,
+                            false
+                    );
+                }
+            }
+
+            // FALLBACK ROUTING
+            for (PaymentProvider provider : providers) {
+
+                if (!provider.isAvailable()) {
+                    continue;
+                }
+
+                if (provider.getProviderName()
+                        .equals(rule.targetProvider())) {
+                    continue;
+                }
+
+                if (!providerSupportsBank(
                         provider,
-                        "Low amount transaction routed to " + provider.getProviderName(),
-                        appliedRules,
-                        false
-                );
-            }
-
-            if (!lowAmountMatch
-                    && provider.getProviderName()
-                               .equals(config.getHighAmountProvider())
-                    && config.providerBSupportsBank(transaction.getBank())
-                    && provider.isAvailable()) {
-
-                return new RouteDecision(
-                        provider,
-                        "High amount transaction routed to " + provider.getProviderName(),
-                        appliedRules,
-                        false
-                );
-            }
-        }
-
-        /*
-         * Fallback routing.
-         */
-        for (PaymentProvider provider : providers) {
-
-            if (lowAmountMatch
-                    && provider.getProviderName()
-                               .equals(config.getHighAmountProvider())
-                    && config.providerBSupportsBank(transaction.getBank())
-                    && provider.isAvailable()) {
+                        transaction.getBank())) {
+                    continue;
+                }
 
                 appliedRules.add(
-                        "FallbackRule"
+                        "FALLBACK"
                 );
+
                 return new RouteDecision(
                         provider,
-                        "Primary provider unavailable. Routed to " + provider.getProviderName() + " as fallback.",
+                        "Primary provider unavailable. Routed to "
+                                + provider.getProviderName()
+                                + " as fallback.",
                         appliedRules,
                         true
                 );
             }
-
-            if (!lowAmountMatch
-                    && provider.getProviderName()
-                               .equals(config.getLowAmountProvider())
-                    && config.providerASupportsBank(transaction.getBank())
-                    && provider.isAvailable()) {
-
-                appliedRules.add(
-                        "FallbackRule"
-                );
-                return new RouteDecision(
-                        provider,
-                        "Primary provider unavailable. Routed to " + provider.getProviderName() + " as fallback.",
-                        appliedRules,
-                        true
-                );
-          }
         }
 
-        /*
-         * No provider available.
-         */
         return new RouteDecision(
                 null,
                 "No available providers for routing.",
                 appliedRules,
                 false
         );
+    }
+
+    private boolean providerSupportsBank(
+            PaymentProvider provider,
+            String bank) {
+
+        return switch (provider.getProviderName()) {
+
+            case "ProviderA" ->
+                    config.providerASupportsBank(bank);
+
+            case "ProviderB" ->
+                    config.providerBSupportsBank(bank);
+
+            default -> false;
+        };
     }
 }

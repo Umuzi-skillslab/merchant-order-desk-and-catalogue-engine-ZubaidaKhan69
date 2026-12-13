@@ -6,11 +6,11 @@ import com.paynestsystem.domain.Transaction;
 /**
  * Example rule keyed on amount (Capstone 3 — students define thresholds and behavior).
  */
-public class AmountRoutingRule extends AbstractRoutingRule {
+public class LowAmountRoutingRule extends AbstractRoutingRule {
 
     private final RoutingConfig config;
 
-    public AmountRoutingRule(int priority, RoutingConfig config) {
+    public LowAmountRoutingRule(int priority, RoutingConfig config) {
         super(priority);
         this.config = config;
     }
@@ -18,5 +18,15 @@ public class AmountRoutingRule extends AbstractRoutingRule {
     @Override
     public boolean matches(Transaction transaction) {
         return transaction.getAmount().compareTo(config.getLowAmountThreshold()) < 0;
+    }
+
+    @Override
+    public String targetProvider() {
+        return config.getLowAmountProvider();
+    }
+
+    @Override
+    public String ruleId() {
+        return "LOW_AMOUNT";
     }
 }

@@ -19,4 +19,8 @@ public interface RoutingRule {
      * @return priority value for ordering rules
      */
     int priority();
+
+    String targetProvider();
+
+    String ruleId();
 }
