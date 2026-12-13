@@ -3,21 +3,37 @@ package com.paynestsystem.rules;
 import com.paynestsystem.config.RoutingConfig;
 import com.paynestsystem.domain.Transaction;
 
+import java.util.Objects;
+
 /**
- * Example rule keyed on amount (Capstone 3 — students define thresholds and behavior).
+ * Routing rule for low-value transactions.
+ *
+ * Matches transactions with amounts below the
+ * configured low-amount threshold.
+ *
+ * The target provider is defined in RoutingConfig.
  */
 public class LowAmountRoutingRule extends AbstractRoutingRule {
 
     private final RoutingConfig config;
 
-    public LowAmountRoutingRule(int priority, RoutingConfig config) {
+    public LowAmountRoutingRule(
+            int priority,
+            RoutingConfig config) {
+
         super(priority);
-        this.config = config;
+
+        this.config = Objects.requireNonNull(
+                config,
+                "Routing configuration cannot be null"
+        );
     }
 
     @Override
     public boolean matches(Transaction transaction) {
-        return transaction.getAmount().compareTo(config.getLowAmountThreshold()) < 0;
+
+        return transaction.getAmount()
+                .compareTo(config.getLowAmountThreshold()) < 0;
     }
 
     @Override

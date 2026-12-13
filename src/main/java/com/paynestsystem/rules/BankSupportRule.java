@@ -3,8 +3,13 @@ package com.paynestsystem.rules;
 import com.paynestsystem.config.RoutingConfig;
 import com.paynestsystem.domain.Transaction;
 
+import java.util.Objects;
+
 /**
- * Example rule based on bank / rail support (Capstone 3 — students maintain allow-lists).
+ * Validates whether a transaction's bank is supported
+ * by at least one configured payment provider.
+ *
+ * This is a validation rule and does not select a provider.
  */
 public class BankSupportRule extends AbstractRoutingRule {
 
@@ -12,18 +17,24 @@ public class BankSupportRule extends AbstractRoutingRule {
 
     public BankSupportRule(int priority, RoutingConfig config) {
         super(priority);
-        this.config = config;
+        this.config = Objects.requireNonNull(
+                config,
+                "Routing configuration cannot be null"
+        );
     }
 
     @Override
     public boolean matches(Transaction transaction) {
+
         String bank = transaction.getBank();
-        return config.getProviderABanks().contains(bank) || config.getProviderBBanks().contains(bank);
+
+        return config.providerASupportsBank(bank)
+                || config.providerBSupportsBank(bank);
     }
 
     @Override
     public String targetProvider() {
-        return null; // This rule does not specify a target provider, it just checks support
+        return null;
     }
 
     @Override

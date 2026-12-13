@@ -1,7 +1,10 @@
 package com.paynestsystem.risk;
 
 /**
- * Coarse risk classification for a transaction (Capstone 3 — students implement criteria).
+ * Represents the risk classification of a payment transaction.
+ *
+ * Risk levels are determined by BasicRiskEvaluator
+ * using thresholds configured in RoutingConfig.
  */
 public enum RiskLevel {
     LOW,

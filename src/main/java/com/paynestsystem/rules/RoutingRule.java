@@ -3,24 +3,41 @@ package com.paynestsystem.rules;
 import com.paynestsystem.domain.Transaction;
 
 /**
- * A rule that may influence which payment provider is selected (Capstone 3).
+ * Defines a rule used during payment routing.
+ *
+ * Rules are evaluated in priority order.
+ * Lower priority numbers execute first.
  */
 public interface RoutingRule {
 
     /**
-     * @param transaction the transaction being routed
-     * @return true if this rule applies to the transaction
+     * Checks whether this rule applies to a transaction.
+     *
+     * @param transaction transaction being evaluated
+     * @return true if the rule matches
      */
     boolean matches(Transaction transaction);
 
     /**
-     * Lower numbers typically mean higher priority (students define policy).
+     * Determines rule evaluation order.
      *
-     * @return priority value for ordering rules
+     * @return priority, where lower numbers execute first
      */
     int priority();
 
+    /**
+     * Identifies the provider targeted by this rule.
+     *
+     * Validation rules may return null.
+     *
+     * @return target provider name
+     */
     String targetProvider();
 
+    /**
+     * Returns a stable identifier for audit logging.
+     *
+     * @return unique rule identifier
+     */
     String ruleId();
 }

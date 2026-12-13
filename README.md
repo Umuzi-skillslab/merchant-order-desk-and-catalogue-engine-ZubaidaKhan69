@@ -10,64 +10,100 @@ This project was developed for the PayNest Capstone Project and combines the req
 
 The application provides a lightweight commerce platform that enables merchants to manage products, customers, and orders while supporting:
 
-- Unified checkout across multiple payment rails
-- Policy-driven payment routing
+- Unified checkout across multiple payment methods
+- Rule-driven payment provider selection
+- Configurable routing priorities
+- Provider-bank compatibility validation
+- Intelligent fallback routing
 - Transaction risk classification
-- Audit-friendly routing decisions
- - Capstone 3: Unified Checkout Across Payment Rails
- 
-The application provides a lightweight commerce system for small merchants to manage products, customers, and orders while supporting a unified checkout process through multiple payment methods.
+- Explainable risk assessments
+- Detailed routing audit trails
 
-The solution is built using Java 21, Apache Maven, and JUnit 5 while applying object-oriented principles such as encapsulation, composition, abstraction, polymorphism, and the Open/Closed Principle.
+The solution uses Java 21, Apache Maven, and JUnit 5.
+
+It demonstrates object-oriented principles including:
+
+- Encapsulation
+- Composition
+- Abstraction
+- Inheritance
+- Polymorphism
+- Separation of concerns
+
+---
+
+## Technologies Used
+
+| Technology | Purpose |
+|------------|---------|
+| Java 21 | Application development |
+| Apache Maven | Build and dependency management |
+| JUnit 5 | Automated unit testing |
+| Git | Version control |
+| GitHub | Repository hosting |
 
 ---
 
 ## How to Run the Application
 
-Compile the project:
+### Prerequisites
 
-```bash
+Ensure the following are installed:
+
+- Java Development Kit (JDK) 21
+- Apache Maven
+- Git
+
+### Compile the Project
+
+~~~bash
 mvn compile
-```
+~~~
 
-Run all automated tests:
+### Run Automated Tests
 
-```bash
-mvn test
-```
+~~~bash
+mvn clean test
+~~~
 
-Launch the application:
+### Launch the Application
 
-```bash
+If the project's Maven execution plugin is configured, run:
+
+~~~bash
 mvn exec:java
-```
+~~~
+
+Otherwise, run the configured application main class using your IDE.
 
 ---
 
-## Expected Test Output
+## Build and Test Verification
 
-Run:
+The last verified successful Maven build reported:
 
-```bash
-mvn test
-```
-
-Expected result:
-
-```text
-BUILD SUCCESS
-```
-
-Example:
-
-```text
-Tests run: 24
+~~~text
+Tests run: 26
 Failures: 0
 Errors: 0
 Skipped: 0
 
 BUILD SUCCESS
-```
+~~~
+
+Additional routing, risk, and auditability tests have since been added.
+
+The latest test total must be confirmed by running:
+
+~~~bash
+mvn clean test
+~~~
+
+A successful build should report:
+
+~~~text
+BUILD SUCCESS
+~~~
 
 ---
 
@@ -75,41 +111,39 @@ BUILD SUCCESS
 
 ### Product Catalogue
 
-Products support:
+Products contain:
 
 - Product ID
-- Product Name
-- Product Price
+- Product name
+- Product price
 
 Example:
 
-```java
-Product laptop =
-        new Product(
-                1,
-                "Laptop",
-                12000
-        );
-```
+~~~java
+Product laptop = new Product(
+        1,
+        "Laptop",
+        12000
+);
+~~~
 
 ### Customer Management
 
-Customers store:
+Customers contain:
 
 - Customer ID
-- Customer Name
-- Email Address
+- Customer name
+- Email address
 
 Example:
 
-```java
-Customer customer =
-        new Customer(
-                1,
-                "Zubaida Khan",
-                "zubaida.khan@umuzi.org"
-        );
-```
+~~~java
+Customer customer = new Customer(
+        1,
+        "Zubaida Khan",
+        "zubaida.khan@umuzi.org"
+);
+~~~
 
 ### Order Management
 
@@ -119,20 +153,20 @@ Orders support:
 - Product quantities
 - Item subtotals
 - Grand total calculations
+- Input validation
+- Collection encapsulation
 
 Example:
 
-```java
-Order order =
-        new Order(
-                1001,
-                customer
-        );
+~~~java
+Order order = new Order(1001, customer);
 
 order.addItem(laptop, 1);
 order.addItem(mouse, 2);
 order.addItem(keyboard, 3);
-```
+~~~
+
+The order total is calculated from product prices and quantities.
 
 ---
 
@@ -140,355 +174,754 @@ order.addItem(keyboard, 3);
 
 ### PaymentMethod Interface
 
-The checkout system relies on a common payment contract:
+The checkout system uses a common payment contract:
 
-```java
+~~~java
 public interface PaymentMethod {
 
     boolean processPayment(double amount);
 
     String getPaymentType();
 }
-```
+~~~
 
-Supported payment methods:
+### Supported Payment Methods
 
 - CardPayment
 - EftPayment
 - WalletPayment
 
+Each payment method implements the same interface.
+
+This allows the checkout process to support different payment methods through polymorphism.
+
 ### Checkout Workflow
 
-1. Calculate order total
-2. Select payment method
-3. Process payment
-4. Return checkout result
-5. Display confirmation
+1. Create an order.
+2. Add products to the order.
+3. Calculate the order total.
+4. Select a payment method.
+5. Process the payment.
+6. Return the payment result.
 
 Example:
 
-```java
-PaymentMethod paymentMethod =
-        new CardPayment();
+~~~java
+PaymentMethod paymentMethod = new CardPayment();
 
-order.checkout(paymentMethod);
-```
+boolean successful = order.checkout(paymentMethod);
+~~~
+
+The checkout system can use different payment implementations without changing the order-processing logic.
 
 ---
 
-## Smart Rail Selection & Transaction Risk
+## Smart Rail Selection
 
 ### Transaction Domain
 
-Every routable payment attempt is represented by a Transaction.
+Each routable payment attempt is represented by a Transaction.
 
 Example:
 
-```java
-Transaction transaction =
-        new Transaction(
-                new BigDecimal("500.00"),
-                "FNB",
-                Instant.now()
-        );
-```
+~~~java
+Transaction transaction = new Transaction(
+        new BigDecimal("500.00"),
+        "FNB",
+        Instant.now()
+);
+~~~
 
-Transaction fields:
+Transaction information includes:
 
-- Amount (BigDecimal)
+- Amount stored as BigDecimal
 - Bank identifier
-- Timestamp
+- Transaction timestamp
+
+Using BigDecimal provides precise decimal comparisons for routing and risk evaluation.
 
 ---
 
-## Routing Architecture
+## Rule-Driven Routing Architecture
 
-The routing engine automatically selects a provider based on:
+The routing system uses rules to determine which payment provider should process a transaction.
 
-- Bank support
-- Transaction amount
-- Provider availability
-- Fallback routing rules
+The routing engine does not directly decide whether an amount should use ProviderA or ProviderB.
 
-Routing decisions produce a RouteDecision containing:
+Instead, each routing rule defines:
 
-- Selected provider
-- Human-readable reason
-- Applied rules
-- Fallback flag
+- Whether it matches a transaction
+- Its evaluation priority
+- Its target payment provider
+- Its unique audit identifier
 
-### Routing Rule Priority
+### RoutingRule Interface
 
-Lower priority values execute first.
+~~~java
+public interface RoutingRule {
 
-| Priority | Rule |
-|----------|------|
-| 1 | BankSupportRule |
-| 2 | AmountRoutingRule |
-| 3 | FallbackRule |
+    boolean matches(Transaction transaction);
+
+    int priority();
+
+    String targetProvider();
+
+    String ruleId();
+}
+~~~
+
+### Routing Process
+
+1. Validate the transaction's bank.
+2. Evaluate routing rules in priority order.
+3. Identify rules matching the transaction.
+4. Obtain the target provider from the matching rule.
+5. Check provider availability and bank compatibility.
+6. Select the first eligible provider.
+7. Evaluate fallback rules if primary routing fails.
+8. Evaluate transaction risk.
+9. Produce a RouteDecision containing routing and risk information.
+
+### Rule Priority
+
+Lower priority numbers represent higher priority.
+
+| Priority | Rule | Responsibility |
+|----------|------|----------------|
+| 1 | BankSupportRule | Validate bank support |
+| 2 | LowAmountRoutingRule | Handle low-value transactions |
+| 3 | HighAmountRoutingRule | Handle high-value transactions |
+| 4 | FallbackRule | Select an eligible alternative provider |
+
+The priorities above represent the default rule configuration used in the tests.
+
+The engine evaluates primary routing rules in priority order.
+
+The first eligible matching primary rule determines the selected provider.
+
+Lower-priority rules cannot override a provider already selected by a higher-priority rule.
 
 ---
 
-## Provider Routing Policy
+## Provider Routing Configuration
 
-### Provider A
+Routing preferences are defined in RoutingConfig.
 
-Preferred for low-value transactions.
+### Default Routing Threshold
 
-### Provider B
+~~~text
+Low amount threshold: R1000.00
+~~~
 
-Preferred for higher-value transactions.
+### Default Provider Preferences
 
-### Routing Threshold
+| Transaction amount | Preferred provider |
+|--------------------|-------------------|
+| Below R1000.00 | ProviderA |
+| R1000.00 or more | ProviderB |
 
-| Amount | Provider |
-|----------|-----------|
-| Less than R1000 | ProviderA |
-| R1000 or more | ProviderB |
+These preferences are configurable.
+
+Example:
+
+~~~java
+config.setLowAmountProvider("ProviderA");
+
+config.setHighAmountProvider("ProviderB");
+~~~
+
+### LowAmountRoutingRule
+
+This rule matches when:
+
+~~~java
+transaction.getAmount()
+        .compareTo(config.getLowAmountThreshold()) < 0
+~~~
+
+Its target provider comes from:
+
+~~~java
+config.getLowAmountProvider()
+~~~
+
+Rule ID:
+
+~~~text
+LOW_AMOUNT
+~~~
+
+### HighAmountRoutingRule
+
+This rule matches when:
+
+~~~java
+transaction.getAmount()
+        .compareTo(config.getLowAmountThreshold()) >= 0
+~~~
+
+Its target provider comes from:
+
+~~~java
+config.getHighAmountProvider()
+~~~
+
+Rule ID:
+
+~~~text
+HIGH_AMOUNT
+~~~
+
+The exact threshold amount of R1000.00 is handled by HighAmountRoutingRule.
+
+---
+
+## Provider-Bank Compatibility
+
+A provider may only process transactions for banks it supports.
+
+The supported banks are configured through RoutingConfig.
+
+Example configuration:
+
+~~~java
+config.setProviderABanks(
+        Set.of("FNB", "ABSA")
+);
+
+config.setProviderBBanks(
+        Set.of(
+                "CAPITEC",
+                "NEDBANK",
+                "STANDARDBANK"
+        )
+);
+~~~
+
+This is an illustrative configuration, not a permanent restriction on the providers.
+
+### Bank Validation
+
+Before selecting a provider, the routing engine checks:
+
+- Whether the bank is configured as supported
+- Whether the candidate provider supports that bank
+- Whether the candidate provider is available
+
+A provider cannot be selected solely because it is available.
+
+Bank compatibility must also be satisfied.
 
 ---
 
 ## Unsupported Bank Policy
 
-When a bank is not supported:
+If a transaction's bank is unsupported, routing is rejected.
 
-```text
+Example:
+
+~~~text
+Bank: UNKNOWN_BANK
+Amount: R500.00
+
 Selected Provider: NONE
 Fallback Used: false
-Reason: Unsupported bank
-```
 
-Fallback routing does not apply.
+Reason: Unsupported bank: UNKNOWN_BANK
+~~~
+
+No payment provider is selected.
+
+The decision still retains risk assessment information and an audit record.
 
 ---
 
-## Fallback Policy
+## Fallback Routing Policy
 
-Fallback routing only occurs when:
+Fallback routing is handled by FallbackRule.
 
-- The bank is supported
-- The preferred provider is unavailable
+Fallback is considered when no eligible primary provider has been selected.
 
-Example:
+An alternative provider must:
 
-```text
-Amount: R500
+1. Be different from the preferred provider.
+2. Be available.
+3. Support the transaction's bank.
+
+FallbackRule checks whether an eligible alternative exists and selects the alternative provider.
+
+### Successful Fallback Example
+
+Configuration:
+
+~~~text
 Bank: FNB
+Amount: R500.00
 
-ProviderA Supports FNB:
-true
+ProviderA supports FNB: true
+ProviderB supports FNB: true
 
-ProviderB Supports FNB:
-true
+Preferred Provider: ProviderA
 
-Preferred Provider:
-ProviderA
+ProviderA Available: false
+ProviderB Available: true
+~~~
 
-ProviderA Available:
-false
+Expected decision:
 
-Selected Provider:
-ProviderB
+~~~text
+Selected Provider: ProviderB
 
-Fallback Used:
-true
-```
+Fallback Used: true
+
+Applied Rules:
+[BANK_SUPPORT, LOW_AMOUNT, FALLBACK]
+
+Reason:
+Primary provider unavailable or unsupported.
+Routed to ProviderB as fallback.
+~~~
+
+### No Eligible Fallback Example
+
+Configuration:
+
+~~~text
+Bank: FNB
+Amount: R500.00
+
+ProviderA supports FNB: true
+ProviderB supports FNB: false
+
+ProviderA Available: false
+ProviderB Available: true
+~~~
+
+Expected decision:
+
+~~~text
+Selected Provider: NONE
+
+Fallback Used: false
+
+Reason:
+No available providers for routing.
+~~~
+
+Although ProviderB is available, it cannot process the transaction because it does not support FNB.
 
 ---
 
-## Risk Evaluation
+## Transaction Risk Evaluation
 
-Transactions receive a risk classification based on configurable thresholds defined in RoutingConfig.
+Every routing decision includes a transaction risk assessment.
 
-| Amount | Risk Level |
-|----------|----------|
-| Less than R1000 | LOW |
-| R1000 - R5000 | MEDIUM |
-| Greater than R5000 | HIGH |
+Risk classification is performed by BasicRiskEvaluator.
 
-Thresholds are configurable through RoutingConfig.
+Risk thresholds are configured through RoutingConfig.
+
+### Default Risk Thresholds
+
+| Transaction amount | Risk level |
+|--------------------|------------|
+| Below R1000.00 | LOW |
+| R1000.00 to R5000.00 | MEDIUM |
+| Above R5000.00 | HIGH |
+
+### Configurable Thresholds
+
+~~~java
+config.setMediumRiskThreshold(
+        new BigDecimal("1000.00")
+);
+
+config.setHighRiskThreshold(
+        new BigDecimal("5000.00")
+);
+~~~
+
+### RiskEvaluator Interface
+
+The existing interface returns a RiskLevel:
+
+~~~java
+RiskLevel risk = evaluator.evaluate(transaction);
+~~~
+
+### RiskAssessment
+
+BasicRiskEvaluator also provides an assessment containing:
+
+- RiskLevel
+- Human-readable reasons
 
 Example:
 
-```java
-RiskLevel risk =
-        evaluator.evaluate(transaction);
-```
+~~~java
+RiskAssessment assessment =
+        evaluator.assess(transaction);
+~~~
+
+For a transaction of R10000.00:
+
+~~~text
+Risk Level: HIGH
+
+Risk Reasons:
+[Amount exceeds high-risk threshold of 5000.00]
+~~~
+
+This allows the system to explain why a transaction received a particular risk classification.
+
+Risk evaluation is based on transaction amount in the current implementation.
+
+It does not represent a complete fraud-detection system.
 
 ---
 
-## Audit Logging
+## RouteDecision
 
-Routing decisions can be reviewed through the DecisionLogger.
+Every routing attempt produces a RouteDecision.
+
+The decision contains:
+
+- Selected payment provider
+- Routing reason
+- Applied rule IDs
+- Detailed rule evaluations
+- Fallback indicator
+- Risk level
+- Risk reasons
+
+### Decision Information
+
+| Field | Purpose |
+|-------|---------|
+| selectedProvider | Provider selected for processing |
+| reason | Explanation of the routing outcome |
+| appliedRules | Rule IDs that influenced the decision |
+| evaluatedRules | Detailed rule evaluation records |
+| fallbackUsed | Indicates whether fallback was selected |
+| riskLevel | LOW, MEDIUM, or HIGH |
+| riskReasons | Explanation of the risk classification |
+
+RouteDecision uses defensive copying to protect its audit and risk-reason lists from external modification.
+
+---
+
+## Rule Evaluation Audit Trail
+
+The system records rule evaluation information using RuleEvaluation.
+
+Each record contains:
+
+- Rule ID
+- Whether the rule matched
+- Whether it selected a provider
+- Explanation of the evaluation result
+
+### RuleEvaluation Structure
+
+~~~java
+public record RuleEvaluation(
+        String ruleId,
+        boolean matched,
+        boolean selected,
+        String reason
+) {
+}
+~~~
+
+### Example Audit Trail
+
+For a successful low-value transaction:
+
+| Rule ID | Matched | Selected | Explanation |
+|---------|---------|----------|-------------|
+| BANK_SUPPORT | true | false | Bank is supported |
+| LOW_AMOUNT | true | true | Selected ProviderA |
+| HIGH_AMOUNT | false | false | Rule did not match |
+| FALLBACK | false | false | Skipped: primary routing succeeded |
+
+The audit trail distinguishes:
+
+- Rules that matched
+- Rules that did not match
+- Rules that selected a provider
+- Rules skipped because they were unnecessary
+
+Skipped rules are identified by their explanation.
+
+The current RuleEvaluation model uses boolean fields rather than a dedicated SKIPPED status.
+
+---
+
+## Decision Logging
+
+DecisionLogger displays routing and risk information for audit and debugging purposes.
 
 Example output:
 
-```text
+~~~text
 [ROUTING DECISION]
 
 Provider: ProviderA
 
-Reason:
-Low amount transaction routed to ProviderA
+Reason: Rule LOW_AMOUNT routed transaction to ProviderA
 
-Applied Rules:
-[BankSupportRule, AmountRoutingRule]
+Applied Rules: [BANK_SUPPORT, LOW_AMOUNT]
 
-Fallback Used:
-false
-```
+Fallback Used: false
+
+Risk Level: LOW
+
+Risk Reasons:
+[Amount is below medium-risk threshold of 1000.00]
+
+Rule Evaluations:
+
+BANK_SUPPORT | Matched: true | Selected: false
+Reason: Bank is supported
+
+LOW_AMOUNT | Matched: true | Selected: true
+Reason: Rule selected ProviderA
+
+HIGH_AMOUNT | Matched: false | Selected: false
+Reason: Rule did not match
+
+FALLBACK | Matched: false | Selected: false
+Reason: Skipped: primary routing succeeded
+~~~
+
+This example illustrates the expected information produced by the revised implementation.
 
 ---
 
-## Example Decision Traces
+## Example Routing Scenarios
 
-### Scenario 1: Low Amount
+### Scenario 1: Low-Value Transaction
 
-```text
-Bank:
-FNB
+~~~text
+Bank: FNB
+Amount: R500.00
 
-Amount:
-R500
+Preferred Provider: ProviderA
+ProviderA Available: true
+ProviderA Supports FNB: true
+
+Selected Provider: ProviderA
 
 Applied Rules:
-BankSupportRule
-AmountRoutingRule
+[BANK_SUPPORT, LOW_AMOUNT]
 
-Selected Provider:
-ProviderA
+Fallback Used: false
 
-Fallback Used:
-false
+Risk Level: LOW
 
 Reason:
-Low amount transaction routed to ProviderA
-```
+Rule LOW_AMOUNT routed transaction to ProviderA
+~~~
 
-### Scenario 2: Unsupported Bank
+### Scenario 2: High-Value Transaction
 
-```text
-Bank:
-UNKNOWN_BANK
+~~~text
+Bank: FNB
+Amount: R10000.00
 
-Amount:
-R500
+ProviderB Supports FNB: true
+ProviderB Available: true
 
-Selected Provider:
-NONE
+Selected Provider: ProviderB
 
-Fallback Used:
-false
+Applied Rules:
+[BANK_SUPPORT, HIGH_AMOUNT]
+
+Fallback Used: false
+
+Risk Level: HIGH
+
+Reason:
+Rule HIGH_AMOUNT routed transaction to ProviderB
+~~~
+
+### Scenario 3: Unsupported Bank
+
+~~~text
+Bank: UNKNOWN_BANK
+Amount: R500.00
+
+Selected Provider: NONE
+
+Fallback Used: false
+
+Risk Level: LOW
 
 Reason:
 Unsupported bank: UNKNOWN_BANK
-```
+~~~
 
-### Scenario 3: Fallback Routing
+### Scenario 4: Successful Fallback
 
-```text
-Bank:
-FNB
+~~~text
+Bank: FNB
+Amount: R500.00
 
-Amount:
-R500
+ProviderA Supports FNB: true
+ProviderB Supports FNB: true
 
-ProviderA Supports Bank:
-true
+ProviderA Available: false
+ProviderB Available: true
 
-ProviderB Supports Bank:
-true
-
-Preferred Provider:
-ProviderA
-
-ProviderA Available:
-false
-
-Selected Provider:
-ProviderB
-
-Fallback Used:
-true
+Selected Provider: ProviderB
 
 Applied Rules:
-BankSupportRule
-AmountRoutingRule
-FallbackRule
+[BANK_SUPPORT, LOW_AMOUNT, FALLBACK]
+
+Fallback Used: true
+
+Risk Level: LOW
 
 Reason:
-Primary provider unavailable. Routed to ProviderB as fallback.
-```
+Primary provider unavailable or unsupported.
+Routed to ProviderB as fallback.
+~~~
+
+### Scenario 5: Exact Routing Threshold
+
+~~~text
+Bank: FNB
+Amount: R1000.00
+
+ProviderB Supports FNB: true
+ProviderB Available: true
+
+Selected Provider: ProviderB
+
+Applied Rules:
+[BANK_SUPPORT, HIGH_AMOUNT]
+
+Fallback Used: false
+
+Risk Level: MEDIUM
+
+Reason:
+Rule HIGH_AMOUNT routed transaction to ProviderB
+~~~
 
 ---
 
-## Testing
+## Automated Testing
 
-The project contains automated JUnit 5 tests covering:
+The project uses JUnit 5 to verify domain, checkout, routing, and risk behaviour.
 
 ### Domain Tests
 
-- Order total calculation
-- Empty order scenarios
+- Order total calculations
+- Empty orders
 - Order validation
 - Order item validation
 - Collection encapsulation
 
 ### Payment Tests
 
-- Polymorphic payment methods
+- Polymorphic payment processing
 - Payment type verification
 - Checkout amount forwarding
 - Failed payment handling
 
 ### Routing Tests
 
-- Low amount routing
-- Unsupported bank handling
-- No eligible fallback scenarios
+- Low-amount routing
+- High-amount routing
+- Unsupported-bank rejection
+- Provider-bank compatibility
 - Successful fallback routing
-- Applied-rules audit verification
-- RouteDecision audit trail verification
+- No eligible fallback
+- Rule priority ordering
+- Competing routing rules
+- Exact routing threshold
+- Applied rule IDs
+- Matched and unmatched rule evaluations
+- Fallback rule selection
+- Risk information in routing decisions
 
 ### Risk Tests
 
-- LOW risk evaluation
-- MEDIUM risk evaluation
-- HIGH risk evaluation
-- Medium-risk threshold boundary (R1000.00)
-- High-risk threshold boundary (R5000.00)
-- High-risk threshold crossing (R5000.01)
+- LOW risk classification
+- MEDIUM risk classification
+- HIGH risk classification
+- R1000.00 boundary
+- R5000.00 boundary
+- R5000.01 threshold crossing
+
+### RouteDecision Tests
+
+- Provider and reason storage
+- Applied-rule storage
+- Defensive copying
+- Unmodifiable audit lists
+- Risk level and reasons
+- Rule evaluation storage
+- Invalid routing reason validation
+
+### Running the Tests
+
+~~~bash
+mvn clean test
+~~~
+
+The latest test count should be taken from the actual Maven output after all changes are complete.
 
 ---
 
 ## Project Structure
 
-```text
-src
-├── main
-│   └── java
-│       └── com
-│           └── paynestsystem
-│               ├── app
-│               ├── config
-│               ├── domain
-│               ├── payment
-│               ├── providers
-│               ├── risk
-│               ├── routing
-│               ├── rules
-│               └── service
+~~~text
+src/
+├── main/
+│   └── java/
+│       └── com/
+│           └── paynestsystem/
+│               ├── app/
+│               ├── config/
+│               │   └── RoutingConfig.java
+│               ├── domain/
+│               ├── payment/
+│               ├── providers/
+│               ├── risk/
+│               │   ├── RiskLevel.java
+│               │   ├── RiskEvaluator.java
+│               │   ├── BasicRiskEvaluator.java
+│               │   └── RiskAssessment.java
+│               ├── routing/
+│               │   ├── RoutingEngine.java
+│               │   ├── DefaultRoutingEngine.java
+│               │   ├── RouteDecision.java
+│               │   ├── RuleEvaluation.java
+│               │   └── DecisionLogger.java
+│               ├── rules/
+│               │   ├── RoutingRule.java
+│               │   ├── AbstractRoutingRule.java
+│               │   ├── BankSupportRule.java
+│               │   ├── LowAmountRoutingRule.java
+│               │   ├── HighAmountRoutingRule.java
+│               │   └── FallbackRule.java
+│               └── service/
 │
-└── test
-    └── java
-        └── com
-            └── paynestsystem
-                ├── domain
-                ├── payment
-                ├── risk
-                ├── routing
-                └── service
-```
+└── test/
+    └── java/
+        └── com/
+            └── paynestsystem/
+                ├── domain/
+                ├── payment/
+                ├── risk/
+                │   └── BasicRiskEvaluatorTest.java
+                ├── routing/
+                │   ├── DefaultRoutingEngineTest.java
+                │   ├── RouteDecisionTest.java
+                │   └── TestRoutingRule.java
+                └── service/
+~~~
 
 ---
 
@@ -500,31 +933,74 @@ Domain objects protect internal state and validate input.
 
 ### Composition
 
-Orders own and manage OrderItems.
+Orders contain and manage OrderItems.
 
 ### Abstraction
 
-Checkout depends on PaymentMethod and routing depends on RoutingRule.
+Payment processing uses PaymentMethod, and routing uses RoutingRule.
+
+### Inheritance
+
+Concrete routing rules extend AbstractRoutingRule.
 
 ### Polymorphism
 
-Multiple payment methods and providers can be used through common interfaces.
+Different payment methods and routing rules are accessed through common interfaces.
 
-### Open/Closed Principle
+### Separation of Concerns
 
-New payment methods, providers, and routing rules can be added with minimal modification to existing code.
+Responsibilities are divided across:
+
+- Domain objects
+- Payment processing
+- Routing rules
+- Routing engine
+- Risk evaluation
+- Decision logging
+
+### Configurable Policies
+
+Routing preferences and risk thresholds are defined through RoutingConfig.
+
+The current provider-bank configuration supports ProviderA and ProviderB.
+
+Adding additional providers would require extending the provider-bank configuration.
 
 ---
 
-## Technologies Used
+## Current Limitations
 
-- Java 21
-- Apache Maven
-- JUnit 5
+This project is a capstone implementation intended to demonstrate object-oriented design and policy-driven payment routing.
+
+Current limitations include:
+
+- Risk classification uses transaction amount rather than advanced fraud detection.
+- Provider-bank configuration currently supports ProviderA and ProviderB.
+- DecisionLogger writes to standard output rather than a persistent audit store.
+- Skipped rules are distinguished through audit explanations rather than a dedicated evaluation status.
+- Provider selection is simulated through the project provider implementations.
+
+These areas provide opportunities for future development.
+
+---
+
+## Future Improvements
+
+Potential enhancements include:
+
+- Support for additional payment providers
+- Generic provider-bank configuration
+- Persistent audit logging
+- Advanced transaction risk scoring
+- Transaction velocity checks
+- External configuration loading
+- Structured rule evaluation statuses
+- More comprehensive integration testing
 
 ---
 
 ## Author
 
-**Zubaida Khan** 
+**Zubaida Khan**
+
 IMI Trainee Java
